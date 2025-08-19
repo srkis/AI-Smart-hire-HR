@@ -22,11 +22,16 @@ class SmartHire_HR_AI_Processor {
             $job_weights = self::job_skills_to_weights( $job_req['skills'] );
         }
         if ( empty( $job_weights ) ) {
-            // Cannot derive job skills -> score 0 deterministically
             return array(
                 'match_score' => 0.0,
                 'ai_summary'  => 'Unable to derive job requirements; match score set to 0.',
-                'details'     => array('mode' => 'no_job_skills', 'weights_count' => 0, 'matched' => array()),
+                'details'     => array(
+                    'mode' => 'no_job_skills',
+                    'weights_count' => 0,
+                    'job_weights' => new \stdClass(),
+                    'candidate_skills' => new \stdClass(),
+                    'matched' => array(),
+                ),
             );
         }
 
@@ -57,8 +62,11 @@ class SmartHire_HR_AI_Processor {
         }
         $summary = isset( $cand_json['summary'] ) && is_string( $cand_json['summary'] ) ? trim( $cand_json['summary'] ) : '';
 
+        // Build candidate skill map once
+        $candidate_map = self::build_candidate_skill_map( $skills_with_levels );
+
         // Compute alignment
-        list( $score, $matched ) = self::compute_alignment_and_matches( $skills_with_levels, $job_weights );
+        list( $score, $matched ) = self::compute_score_from_maps( $candidate_map, $job_weights );
         if ( $summary === '' ) { $summary = 'AI summary unavailable.'; }
 
         return array(
@@ -67,9 +75,44 @@ class SmartHire_HR_AI_Processor {
             'details'     => array(
                 'mode' => 'job_only',
                 'weights_count' => count( $job_weights ),
+                'job_weights' => (object) $job_weights,
+                'candidate_skills' => (object) $candidate_map,
                 'matched' => $matched,
             ),
         );
+    }
+
+    private static function build_candidate_skill_map( array $skills_with_levels ) {
+        $level_factor = array( 'none' => 0.0, 'basic' => 0.5, 'intermediate' => 0.8, 'advanced' => 1.0 );
+        $candidate = array();
+        foreach ( $skills_with_levels as $entry ) {
+            $name = self::canonicalize( $entry['name'] );
+            $level = isset( $entry['level'] ) ? $entry['level'] : 'basic';
+            $factor = isset( $level_factor[ $level ] ) ? $level_factor[ $level ] : 0.5;
+            if ( ! isset( $candidate[ $name ] ) || $factor > $candidate[ $name ] ) { $candidate[ $name ] = $factor; }
+        }
+        return $candidate;
+    }
+
+    private static function compute_score_from_maps( array $candidate_map, array $job_weights ) {
+        $total_required = array_sum( $job_weights );
+        if ( $total_required <= 0 ) { return array( 0.0, array() ); }
+        $matched = array();
+        $acc = 0.0;
+        foreach ( $job_weights as $skill => $w ) {
+            $best = 0.0; $best_match = '';
+            foreach ( $candidate_map as $cskill => $f ) {
+                if ( $cskill === $skill || strpos( $cskill, $skill ) !== false || strpos( $skill, $cskill ) !== false ) {
+                    if ( $f > $best ) { $best = $f; $best_match = $cskill; }
+                }
+            }
+            if ( $best > 0 ) {
+                $acc += $w * $best;
+                $matched[] = array( 'required' => $skill, 'candidate' => $best_match, 'weight' => $w, 'factor' => $best );
+            }
+        }
+        $score = (float) ( 100.0 * $acc / $total_required );
+        return array( $score, $matched );
     }
 
     private static function call_gemini_json( $model, $api_key, $pdf_b64_or_null, $prompt_text ) {
@@ -180,35 +223,6 @@ class SmartHire_HR_AI_Processor {
         $syn = self::synonyms_map();
         if ( isset( $syn[ $name ] ) ) { return $syn[ $name ]; }
         return $name;
-    }
-
-    private static function compute_alignment_and_matches( array $skills_with_levels, array $job_weights ) {
-        $level_factor = array( 'none' => 0.0, 'basic' => 0.5, 'intermediate' => 0.8, 'advanced' => 1.0 );
-        $candidate = array();
-        foreach ( $skills_with_levels as $entry ) {
-            $name = self::canonicalize( $entry['name'] );
-            $level = isset( $entry['level'] ) ? $entry['level'] : 'basic';
-            $factor = isset( $level_factor[ $level ] ) ? $level_factor[ $level ] : 0.5;
-            if ( ! isset( $candidate[ $name ] ) || $factor > $candidate[ $name ] ) { $candidate[ $name ] = $factor; }
-        }
-        $total_required = array_sum( $job_weights );
-        if ( $total_required <= 0 ) { return array( 0.0, array() ); }
-        $matched = array();
-        $acc = 0.0;
-        foreach ( $job_weights as $skill => $w ) {
-            $best = 0.0; $best_match = '';
-            foreach ( $candidate as $cskill => $f ) {
-                if ( $cskill === $skill || strpos( $cskill, $skill ) !== false || strpos( $skill, $cskill ) !== false ) {
-                    if ( $f > $best ) { $best = $f; $best_match = $cskill; }
-                }
-            }
-            if ( $best > 0 ) {
-                $acc += $w * $best;
-                $matched[] = array( 'required' => $skill, 'candidate' => $best_match, 'weight' => $w, 'factor' => $best );
-            }
-        }
-        $score = (float) ( 100.0 * $acc / $total_required );
-        return array( $score, $matched );
     }
 
     private static function extract_text_from_gemini( $decoded ) {

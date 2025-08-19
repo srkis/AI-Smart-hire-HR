@@ -1,0 +1,92 @@
+/* SmartHire HR Form - scoped styles */
+.smarthire-hr-form, .smarthire-success { font-family: Inter, Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif; }
+
+/* Layout */
+.smarthire-hr-form { max-width: 720px; margin: 24px auto; padding: 24px; background: #fff; border: 1px solid #e6e8eb; border-radius: 12px; box-shadow: 0 6px 24px rgba(16,24,40,0.06); }
+.smarthire-hr-form * { box-sizing: border-box; }
+
+/* Label + fields */
+.smarthire-hr-form label { display: block; margin: 0 0 18px; color: #344054; font-weight: 600; font-size: 14px; }
+.smarthire-hr-form label > span { display:block; margin-bottom: 6px; }
+
+/* Inputs */
+.smarthire-hr-form input[type="text"],
+.smarthire-hr-form input[type="email"],
+.smarthire-hr-form input[type="file"],
+.smarthire-hr-form select {
+	width: 100%;
+	padding: 12px 14px;
+	border: 1px solid #d0d5dd;
+	border-radius: 10px;
+	background: #fff;
+	color: #101828;
+	font-size: 16px;
+	outline: none;
+	box-shadow: 0 1px 2px rgba(16,24,40,0.04);
+	transition: border-color .2s ease, box-shadow .2s ease;
+}
+.smarthire-hr-form select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #7c3aed 50%), linear-gradient(135deg, #7c3aed 50%, transparent 50%); background-position: calc(100% - 20px) calc(1.2em), calc(100% - 15px) calc(1.2em); background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.smarthire-hr-form input[type="file"] { padding: 10px 12px; }
+.smarthire-hr-form input::placeholder { color: #98a2b3; }
+
+/* Focus */
+.smarthire-hr-form input[type="text"]:focus,
+.smarthire-hr-form input[type="email"]:focus,
+.smarthire-hr-form input[type="file"]:focus,
+.smarthire-hr-form select:focus {
+	border-color: #7c3aed; /* Material-esque primary */
+	box-shadow: 0 0 0 4px rgba(124,58,237,0.15);
+}
+
+/* Button */
+.smarthire-hr-form button[type="submit"] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 12px 18px;
+	border-radius: 10px;
+	border: 0;
+	background: linear-gradient(135deg, #7c3aed, #5b21b6);
+	color: #fff;
+	font-weight: 700;
+	font-size: 15px;
+	letter-spacing: .2px;
+	cursor: pointer;
+	box-shadow: 0 6px 16px rgba(92,56,201,0.28);
+	transition: transform .05s ease, box-shadow .2s ease, filter .2s ease;
+}
+.smarthire-hr-form button[type="submit"]:hover { box-shadow: 0 10px 22px rgba(92,56,201,0.34); filter: brightness(1.02); }
+.smarthire-hr-form button[type="submit"]:active { transform: translateY(1px); }
+
+/* Success notice */
+.smarthire-success { max-width: 720px; margin: 24px auto; padding: 14px 16px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 10px; }
+
+/* Helper text / small */
+.smarthire-hr-form .help { color: #667085; font-size: 13px; margin-top: 6px; }
+
+/* Grid (optional future use) */
+.smarthire-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.smarthire-grid .field { margin-bottom: 16px; }
+
+/* File input beautify (basic) */
+.smarthire-hr-form input[type="file"]::-webkit-file-upload-button { visibility: hidden; }
+.smarthire-hr-form input[type="file"]::file-selector-button { display:none; }
+.smarthire-hr-form input[type="file"] { position: relative; }
+.smarthire-hr-form input[type="file"]:before {
+	content: 'Choose PDF…';
+	position: absolute; left: 8px; top: 8px; bottom: 8px;
+	padding: 6px 10px; border-radius: 8px;
+	background: #f4f3ff; color: #53389e; border: 1px solid #d9d6fe;
+	font-weight: 600; font-size: 13px;
+}
+.smarthire-hr-form input[type="file"]:after {
+	content: 'PDF only';
+	position: absolute; left: 120px; top: 50%; transform: translateY(-50%);
+	color: #667085; font-size: 13px;
+}
+
+/* Small screen */
+@media (max-width: 600px) {
+	.smarthire-hr-form { padding: 18px; border-radius: 10px; }
+} 
